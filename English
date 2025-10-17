@@ -1,0 +1,126 @@
+import React, { useState } from 'react';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Sparkles } from 'lucide-react';
+
+const vocabularyModule = [
+  { word: 'Hello', translation: 'Hola' },
+  { word: 'Goodbye', translation: 'Adiós' },
+  { word: 'Please', translation: 'Por favor' },
+  { word: 'Thank you', translation: 'Gracias' },
+];
+
+export default function EnglishTrainer() {
+  const [activeTab, setActiveTab] = useState('vocabulary');
+  const [currentWordIndex, setCurrentWordIndex] = useState(0);
+  const [userInput, setUserInput] = useState('');
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [correct, setCorrect] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [rewards, setRewards] = useState([]);
+  const [language, setLanguage] = useState('es');
+
+  const handleCheck = () => {
+    const correctTranslation = vocabularyModule[currentWordIndex].translation.toLowerCase();
+    const isCorrect = userInput.trim().toLowerCase() === correctTranslation;
+    setCorrect(isCorrect);
+    setShowFeedback(true);
+
+    if (isCorrect) {
+      const newProgress = ((currentWordIndex + 1) / vocabularyModule.length) * 100;
+      setProgress(newProgress);
+      if (!rewards.includes(currentWordIndex)) {
+        setRewards([...rewards, currentWordIndex]);
+      }
+      if (currentWordIndex < vocabularyModule.length - 1) {
+        setTimeout(() => {
+          setCurrentWordIndex(currentWordIndex + 1);
+          setUserInput('');
+          setShowFeedback(false);
+        }, 1000);
+      }
+    }
+  };
+
+  const renderRewards = () => (
+    <div className="flex flex-wrap gap-2 mt-4">
+      {rewards.map((index) => (
+        <Badge key={index} variant="success" className="flex items-center gap-1">
+          <Sparkles className="w-4 h-4" /> ¡Palabra {index + 1} dominada!
+        </Badge>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="w-full max-w-3xl mx-auto p-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Entrenador de Inglés - Nivel Básico</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="mb-4">
+            <label className="font-medium">Idioma de interfaz:</label>
+            <Select value={language} onValueChange={setLanguage}>
+              <SelectTrigger className="mt-2">
+                <SelectValue placeholder="Idioma" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="es">Español</SelectItem>
+                <SelectItem value="en">Inglés</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
+            <TabsList className="grid grid-cols-2">
+              <TabsTrigger value="vocabulary">Vocabulario</TabsTrigger>
+              <TabsTrigger value="reading">Lectura</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="vocabulary">
+              <div className="my-6 text-center space-y-4">
+                <h2 className="text-xl font-semibold">Traduce la siguiente palabra:</h2>
+                <div className="text-3xl font-bold text-blue-600">
+                  {vocabularyModule[currentWordIndex].word}
+                </div>
+                <Input
+                  placeholder="Escribe la traducción"
+                  value={userInput}
+                  onChange={(e) => setUserInput(e.target.value)}
+                  disabled={showFeedback}
+                />
+                <Button onClick={handleCheck} disabled={showFeedback}>
+                  Comprobar
+                </Button>
+                {showFeedback && (
+                  <div className={`text-lg font-medium ${correct ? 'text-green-600' : 'text-red-600'}`}>
+                    {correct ? '¡Correcto!' : 'Intenta otra vez'}
+                  </div>
+                )}
+                <Progress value={progress} className="h-2 mt-4" />
+                {renderRewards()}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="reading">
+              <div className="mt-6 text-left space-y-4">
+                <p className="text-md">
+                  <strong>Texto:</strong> My name is Laura. I am sixteen years old and I live in London.
+                </p>
+                <p className="text-sm text-gray-600">
+                  Traducción: Mi nombre es Laura. Tengo dieciséis años y vivo en Londres.
+                </p>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
